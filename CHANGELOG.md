@@ -4,6 +4,11 @@ Notable changes, newest first. Dates are the day the work landed on `main`.
 
 The versions are what a release is tagged as; between tags, `main` is what is being used daily.
 
+## 0.7.2 — 2026-11-29
+
+### Fixed
+- A skill whose description is written as a `>` or `|` block no longer loses lines that look like a field (`Triggers: deploy, ship`) or start with `#`. They stay in the description instead of becoming a stray field or disappearing, and a block whose first line looked like a field no longer comes out empty, which had left the skill without a description and stopped the editor from saving it. Thanks to @leninworld, who reported it and wrote the fix. (#31, #32)
+
 ## 0.7.1 — 2026-11-27
 
 ### Fixed
