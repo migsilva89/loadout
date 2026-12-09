@@ -71,6 +71,15 @@ final class ChatModelTests: XCTestCase {
         }
     }
 
+    /// The opencode picker should lead with current ids rather than models approaching shutdown.
+    func testOpenCodeOffersCurrentModels() {
+        let ids = AssistantModels.known(for: "opencode").map(\.id)
+        XCTAssertEqual(ids.first, "anthropic/claude-opus-5-5")
+        XCTAssertTrue(ids.contains("openai/gpt-6.2-sol"))
+        XCTAssertFalse(ids.contains("anthropic/claude-opus-4-5"))
+        XCTAssertFalse(ids.contains("openai/gpt-5"))
+    }
+
     /// cursor-agent holds no conversation at all, so it has no model flag and offers no list —
     /// the picker uses this to stay hidden rather than offer a choice that would be ignored.
     func testAnAssistantWithNoModelFlagOffersNothing() {
