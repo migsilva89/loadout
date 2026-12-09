@@ -49,8 +49,8 @@ public enum AssistantModels {
             ]
         case "opencode":
             return [
-                Model(id: "anthropic/claude-opus-4-5", label: "Claude Opus", note: "Through opencode"),
-                Model(id: "openai/gpt-5", label: "GPT-5", note: "Through opencode"),
+                Model(id: "anthropic/claude-opus-5-5", label: "Claude Opus", note: "Through opencode"),
+                Model(id: "openai/gpt-6.2-sol", label: "GPT-6.2 Sol", note: "Through opencode"),
             ]
         default:
             return []
