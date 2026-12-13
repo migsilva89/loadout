@@ -47,7 +47,20 @@ struct LoadoutApp: App {
         // popovers, sheets) agreeing with the SwiftUI colour scheme whichever is on.
         NSApplication.shared.appearance = NSAppearance(named: .darkAqua)
         Self.acceptEqualsAsBigger()
+        Self.noteLaunchForStarPrompt()
         _model = State(initialValue: MainActor.assumeIsolated { AppModel(paths: Self.launchPaths()) })
+    }
+
+    /// Tells the star card whether this Mac already knew Loadout. Must run before the model is
+    /// built: an earlier version is recognised by the preferences it left behind, and the model,
+    /// the window and the updater all leave some of their own this launch.
+    private static func noteLaunchForStarPrompt() {
+        let environment = ProcessInfo.processInfo.environment
+        guard environment["LOADOUT_HOME"] == nil, environment["LOADOUT_SCENE"] == nil,
+              let id = Bundle.main.bundleIdentifier
+        else { return }
+        let earlier = !(UserDefaults.standard.persistentDomain(forName: id) ?? [:]).isEmpty
+        StarPrompt().noteLaunch(updatingFromEarlier: earlier)
     }
 
     /// Makes ⌘= a synonym for ⌘+.
