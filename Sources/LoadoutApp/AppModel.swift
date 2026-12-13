@@ -35,6 +35,16 @@ final class AppModel {
     /// answered the question, they just answered it before it was a question.
     var isShowingWelcome = false
 
+    // The star card
+    /// Whether the card asking for a GitHub star is on screen. See `StarPrompt` for when.
+    var showsStarPrompt = false
+    private var starPromptShownThisLaunch = false
+    /// Off for fixture homes and scripted scenes: those runs are not somebody using Loadout, and
+    /// their counts would land in the real preferences.
+    private let starPromptEnabled =
+        ProcessInfo.processInfo.environment["LOADOUT_HOME"] == nil
+        && ProcessInfo.processInfo.environment["LOADOUT_SCENE"] == nil
+
     private static let welcomeSeenKey = "hasSeenWelcome"
 
     /// Clears what has expired, once per launch, without asking.
@@ -751,7 +761,9 @@ final class AppModel {
     /// The message box's Send. The assistant is pointed at a copy of the folder, never the folder.
     func sendAskMessage() {
         if ask.isGlobal {
-            if let origin = ask.origin { ask.send(origin: origin) }
+            if let origin = ask.origin {
+                sendCountingUse(origin: origin)
+            }
             return
         }
         guard let item = selected,
@@ -764,7 +776,15 @@ final class AppModel {
             kind: item.kind.briefingNoun,
             assistants: item.assistants.sorted()
         )
-        ask.send(origin: folder)
+        sendCountingUse(origin: folder)
+    }
+
+    /// A message counts as a use only if it really went: `send` turns down an empty draft or a
+    /// turn while another is running, and starts running when it accepts one.
+    private func sendCountingUse(origin: URL) {
+        let wasRunning = ask.isRunning
+        ask.send(origin: origin)
+        if !wasRunning, ask.isRunning { noteRealUse() }
     }
 
     /// The switch on a row. Off is one gesture and never asks; on can be a question.
@@ -1436,11 +1456,55 @@ final class AppModel {
             try body()
             statusMessage = success
             errorMessage = nil
+            noteRealUse()
         } catch {
             errorMessage = (error as? LoadoutError)?.errorDescription ?? error.localizedDescription
             statusMessage = nil
         }
         reload()
+    }
+
+    // MARK: - Star prompt
+
+    /// Something was done with Loadout — saved, switched, created, removed, or asked. Counted for
+    /// the star card, and the one moment the card may follow: a few seconds after a use, so it
+    /// never arrives on top of the thing that was just done.
+    private func noteRealUse() {
+        guard starPromptEnabled else { return }
+        let prompt = StarPrompt()
+        prompt.noteUse()
+        guard prompt.isDue(shownThisLaunch: starPromptShownThisLaunch) else { return }
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(6))
+            self?.showStarPromptIfStillDue()
+        }
+    }
+
+    private func showStarPromptIfStillDue() {
+        let prompt = StarPrompt()
+        // Never over a sheet or Settings, and never into a window nobody is looking at: an ask
+        // nobody sees is still one of the two spent. The next use tries again.
+        guard !showsStarPrompt, NSApp.isActive,
+              NSApp.keyWindow?.attachedSheet == nil,
+              !showsSettings, !isShowingWelcome, !isCreating,
+              prompt.isDue(shownThisLaunch: starPromptShownThisLaunch)
+        else { return }
+        starPromptShownThisLaunch = true
+        prompt.noteShown()
+        showsStarPrompt = true
+    }
+
+    /// "Star on GitHub": opens the public repository page and never asks again. The star itself
+    /// is the person's own click there; Loadout gives nothing on their behalf.
+    func starOnGitHub() {
+        StarPrompt().noteStarClicked()
+        showsStarPrompt = false
+        NSWorkspace.shared.open(StarPrompt.repository)
+    }
+
+    /// "Not now": the card goes, and `StarPrompt` decides whether there is ever a second one.
+    func dismissStarPrompt() {
+        showsStarPrompt = false
     }
 
     // MARK: - Usage index
