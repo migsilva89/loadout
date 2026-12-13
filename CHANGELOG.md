@@ -4,6 +4,14 @@ Notable changes, newest first. Dates are the day the work landed on `main`.
 
 The versions are what a release is tagged as; between tags, `main` is what is being used daily.
 
+## 0.8.0 — 2026-12-13
+
+### Added
+- A small card in the corner asks, at most twice ever, for a star on GitHub — only after Loadout has been used for real (edits saved, switches flipped, skills created, messages sent to an assistant) over several days, or after the first use following an update. "Not now" asks once more a month later; "Star on GitHub" opens the repository page and never asks again. Nothing is sent anywhere and nothing is starred for you. (#37)
+
+### Fixed
+- opencode's model picker no longer offers `anthropic/claude-opus-4-5` and `openai/gpt-5`, which their providers retired. It offers `anthropic/claude-opus-5-5` and `openai/gpt-6.1-sol` instead, and a conversation that had one of the old two remembered moves to its replacement, resumed sessions included. A model name you typed yourself is left exactly as it was. Thanks to @abhi12337 for reporting it. (#35, #37)
+
 ## 0.7.2 — 2026-11-29
 
 ### Fixed
