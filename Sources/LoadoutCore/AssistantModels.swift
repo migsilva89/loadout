@@ -49,8 +49,8 @@ public enum AssistantModels {
             ]
         case "opencode":
             return [
-                Model(id: "anthropic/claude-opus-4-5", label: "Claude Opus", note: "Through opencode"),
-                Model(id: "openai/gpt-5", label: "GPT-5", note: "Through opencode"),
+                Model(id: "anthropic/claude-opus-5-5", label: "Claude Opus 5.5", note: "Through opencode"),
+                Model(id: "openai/gpt-6.1-sol", label: "GPT-6.1 Sol", note: "Through opencode"),
             ]
         default:
             return []
@@ -62,6 +62,27 @@ public enum AssistantModels {
     /// pretending to offer a choice.
     public static func acceptsAModel(assistantID: String) -> Bool {
         AssistantChat.builtin(id: assistantID)?.modelTemplate != nil
+    }
+
+    /// Names this list once offered that the provider has since retired, and what replaces each.
+    ///
+    /// A choice is remembered, so replacing the list is not enough: somebody who picked GPT-5 once
+    /// would go on sending `-m openai/gpt-5` on every turn, resumed ones included. The replacements
+    /// are names opencode's own model catalogue lists. Only the exact names Loadout offered are
+    /// here — a name typed by hand was somebody's deliberate choice and is never rewritten.
+    static let retired: [String: [String: String]] = [
+        "opencode": [
+            "anthropic/claude-opus-4-5": "anthropic/claude-opus-5-5",
+            "openai/gpt-5": "openai/gpt-6.1-sol",
+        ],
+    ]
+
+    /// The remembered choice as it should be used today: a retired name Loadout once offered
+    /// becomes its replacement, and anything else comes back exactly as it was stored.
+    public static func current(_ stored: String?, assistantID: String) -> String? {
+        guard let stored else { return nil }
+        let name = stored.trimmingCharacters(in: .whitespacesAndNewlines)
+        return retired[assistantID]?[name] ?? stored
     }
 
     /// Where the choice is remembered, one key per assistant: picking Opus for `claude` should not

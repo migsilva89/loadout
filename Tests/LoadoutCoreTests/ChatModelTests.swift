@@ -86,4 +86,63 @@ final class ChatModelTests: XCTestCase {
             AssistantModels.defaultsKey(assistantID: "codex")
         )
     }
+    // MARK: - Retired names (#35)
+
+    /// The two names opencode was offered that their providers retired must not be offered again.
+    func testOpencodeNoLongerOffersRetiredNames() {
+        let ids = AssistantModels.known(for: "opencode").map(\.id)
+        XCTAssertFalse(ids.contains("anthropic/claude-opus-4-5"))
+        XCTAssertFalse(ids.contains("openai/gpt-5"))
+        XCTAssertTrue(ids.allSatisfy { $0.contains("/") }, "opencode wants provider/model")
+    }
+
+    /// Every replacement is itself on offer, so a migrated choice shows by its label in the picker.
+    func testEveryReplacementIsOnTheList() {
+        let offered = Set(AssistantModels.known(for: "opencode").map(\.id))
+        for replacement in AssistantModels.retired["opencode", default: [:]].values {
+            XCTAssertTrue(offered.contains(replacement), replacement)
+        }
+    }
+
+    /// A choice remembered from the old list is what existing users carry, so it is replaced.
+    func testARememberedRetiredNameIsReplaced() {
+        XCTAssertEqual(AssistantModels.current("openai/gpt-5", assistantID: "opencode"), "openai/gpt-6.1-sol")
+        XCTAssertEqual(
+            AssistantModels.current("anthropic/claude-opus-4-5", assistantID: "opencode"),
+            "anthropic/claude-opus-5-5"
+        )
+        XCTAssertEqual(AssistantModels.current(" openai/gpt-5 ", assistantID: "opencode"), "openai/gpt-6.1-sol")
+    }
+
+    /// A name typed by hand is a deliberate choice, even one that looks like a retired one.
+    func testATypedNameIsNeverRewritten() {
+        for typed in [
+            "openai/gpt-5.5", "openai/gpt-5-mini", "anthropic/claude-opus-4-5-20251101",
+            "openrouter/openai/gpt-5", "my-local/model", "OpenAI/GPT-5",
+        ] {
+            XCTAssertEqual(AssistantModels.current(typed, assistantID: "opencode"), typed)
+        }
+    }
+
+    /// The map is per assistant: the same text means something else to another CLI.
+    func testOtherAssistantsAreUntouched() {
+        XCTAssertEqual(AssistantModels.current("openai/gpt-5", assistantID: "codex"), "openai/gpt-5")
+        XCTAssertEqual(AssistantModels.current("opus", assistantID: "claude"), "opus")
+        XCTAssertNil(AssistantModels.current(nil, assistantID: "opencode"), "no choice stays no choice")
+    }
+
+    /// A resumed opencode turn carries the replacement, never the retired name.
+    func testAResumedOpencodeTurnCarriesTheReplacement() {
+        let model = AssistantModels.current("openai/gpt-5", assistantID: "opencode")
+        let argv = AssistantChat.openCode.arguments(prompt: "hi", resuming: "ses_1", model: model)
+        XCTAssertEqual(Array(argv.prefix(3)), ["run", "-m", "openai/gpt-6.1-sol"])
+        XCTAssertTrue(argv.contains("--session"))
+        XCTAssertFalse(argv.contains("openai/gpt-5"))
+    }
+
+    /// Clearing the field still means no flag at all, so opencode falls back to its own config.
+    func testAClearedOpencodeChoiceSendsNoFlag() {
+        let argv = AssistantChat.openCode.arguments(prompt: "hi", resuming: "ses_1", model: nil)
+        XCTAssertFalse(argv.contains("-m"))
+    }
 }
