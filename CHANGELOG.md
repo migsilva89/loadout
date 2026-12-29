@@ -4,6 +4,11 @@ Notable changes, newest first. Dates are the day the work landed on `main`.
 
 The versions are what a release is tagged as; between tags, `main` is what is being used daily.
 
+## Unreleased
+
+### Changed
+- The opencode and Codex model pickers offer newer models. If you had an older model from either picker saved, Loadout uses its replacement when you send a message, including in a resumed conversation. (#36)
+
 ## 0.8.0 — 2026-12-13
 
 ### Added

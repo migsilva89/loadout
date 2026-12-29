@@ -22,15 +22,15 @@ final class ChatModelTests: XCTestCase {
 
     /// `-m` after `exec`, not before it: `codex` takes it on the subcommand.
     func testCodexTakesTheFlagAfterExec() {
-        let argv = AssistantChat.codex.arguments(prompt: "hi", resuming: nil, model: "gpt-5.6-sol")
+        let argv = AssistantChat.codex.arguments(prompt: "hi", resuming: nil, model: "gpt-6.2-sol")
         XCTAssertEqual(argv.first, "exec")
-        XCTAssertEqual(Array(argv.prefix(3)), ["exec", "-m", "gpt-5.6-sol"])
+        XCTAssertEqual(Array(argv.prefix(3)), ["exec", "-m", "gpt-6.2-sol"])
     }
 
     /// And after the session id on a resume, which is a different position again.
     func testCodexResumeKeepsTheSessionIdBeforeTheFlag() {
-        let argv = AssistantChat.codex.arguments(prompt: "hi", resuming: "abc123", model: "gpt-5.6-sol")
-        XCTAssertEqual(Array(argv.prefix(5)), ["exec", "resume", "abc123", "-m", "gpt-5.6-sol"])
+        let argv = AssistantChat.codex.arguments(prompt: "hi", resuming: "abc123", model: "gpt-6.2-sol")
+        XCTAssertEqual(Array(argv.prefix(5)), ["exec", "resume", "abc123", "-m", "gpt-6.2-sol"])
     }
 
     /// A resumed turn carries the model too. Dropping it would let the CLI fall back to its own
@@ -86,32 +86,53 @@ final class ChatModelTests: XCTestCase {
             AssistantModels.defaultsKey(assistantID: "codex")
         )
     }
-    // MARK: - Retired names (#35)
+    // MARK: - Replaced names
 
-    /// The two names opencode was offered that their providers retired must not be offered again.
-    func testOpencodeNoLongerOffersRetiredNames() {
+    func testOpenCodeOffersCurrentModels() {
         let ids = AssistantModels.known(for: "opencode").map(\.id)
-        XCTAssertFalse(ids.contains("anthropic/claude-opus-4-5"))
-        XCTAssertFalse(ids.contains("openai/gpt-5"))
+        XCTAssertTrue(ids.contains("anthropic/claude-opus-5-6"))
+        XCTAssertTrue(ids.contains("openai/gpt-6.2-sol"))
         XCTAssertTrue(ids.allSatisfy { $0.contains("/") }, "opencode wants provider/model")
+    }
+
+    func testReplacedNamesAreNoLongerOffered() {
+        for (assistantID, replacements) in AssistantModels.retired {
+            let offered = Set(AssistantModels.known(for: assistantID).map(\.id))
+            for oldName in replacements.keys {
+                XCTAssertFalse(offered.contains(oldName), "\(assistantID): \(oldName)")
+            }
+        }
     }
 
     /// Every replacement is itself on offer, so a migrated choice shows by its label in the picker.
     func testEveryReplacementIsOnTheList() {
-        let offered = Set(AssistantModels.known(for: "opencode").map(\.id))
-        for replacement in AssistantModels.retired["opencode", default: [:]].values {
-            XCTAssertTrue(offered.contains(replacement), replacement)
+        for (assistantID, replacements) in AssistantModels.retired {
+            let offered = Set(AssistantModels.known(for: assistantID).map(\.id))
+            for replacement in replacements.values {
+                XCTAssertTrue(offered.contains(replacement), "\(assistantID): \(replacement)")
+            }
         }
     }
 
     /// A choice remembered from the old list is what existing users carry, so it is replaced.
     func testARememberedRetiredNameIsReplaced() {
-        XCTAssertEqual(AssistantModels.current("openai/gpt-5", assistantID: "opencode"), "openai/gpt-6.1-sol")
+        XCTAssertEqual(AssistantModels.current("openai/gpt-5", assistantID: "opencode"), "openai/gpt-6.2-sol")
         XCTAssertEqual(
             AssistantModels.current("anthropic/claude-opus-4-5", assistantID: "opencode"),
-            "anthropic/claude-opus-5-5"
+            "anthropic/claude-opus-5-6"
         )
-        XCTAssertEqual(AssistantModels.current(" openai/gpt-5 ", assistantID: "opencode"), "openai/gpt-6.1-sol")
+        XCTAssertEqual(
+            AssistantModels.current("anthropic/claude-opus-5-5", assistantID: "opencode"),
+            "anthropic/claude-opus-5-6"
+        )
+        XCTAssertEqual(AssistantModels.current("openai/gpt-6.1-sol", assistantID: "opencode"), "openai/gpt-6.2-sol")
+        XCTAssertEqual(AssistantModels.current(" openai/gpt-5 ", assistantID: "opencode"), "openai/gpt-6.2-sol")
+    }
+
+    func testARememberedCodexChoiceMovesToItsReplacement() {
+        XCTAssertEqual(AssistantModels.current("gpt-5.6-sol", assistantID: "codex"), "gpt-6.2-sol")
+        XCTAssertEqual(AssistantModels.current("gpt-5.6-terra", assistantID: "codex"), "gpt-6.1-terra")
+        XCTAssertEqual(AssistantModels.current("gpt-5.6-luna", assistantID: "codex"), "gpt-6-luna")
     }
 
     /// A name typed by hand is a deliberate choice, even one that looks like a retired one.
@@ -135,7 +156,7 @@ final class ChatModelTests: XCTestCase {
     func testAResumedOpencodeTurnCarriesTheReplacement() {
         let model = AssistantModels.current("openai/gpt-5", assistantID: "opencode")
         let argv = AssistantChat.openCode.arguments(prompt: "hi", resuming: "ses_1", model: model)
-        XCTAssertEqual(Array(argv.prefix(3)), ["run", "-m", "openai/gpt-6.1-sol"])
+        XCTAssertEqual(Array(argv.prefix(3)), ["run", "-m", "openai/gpt-6.2-sol"])
         XCTAssertTrue(argv.contains("--session"))
         XCTAssertFalse(argv.contains("openai/gpt-5"))
     }
