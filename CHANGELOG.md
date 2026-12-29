@@ -4,10 +4,10 @@ Notable changes, newest first. Dates are the day the work landed on `main`.
 
 The versions are what a release is tagged as; between tags, `main` is what is being used daily.
 
-## Unreleased
+## 0.8.1 — 2026-12-29
 
 ### Changed
-- The opencode and Codex model pickers offer newer models. If you had an older model from either picker saved, Loadout uses its replacement when you send a message, including in a resumed conversation. (#36)
+- The opencode and Codex model pickers offer newer models: Claude Opus 5.6 and GPT-6.2 Sol through opencode, and GPT-6.3 Astra, GPT-6.2 Sol, GPT-6.1 Terra and GPT-6 Luna in Codex, where GPT-5.6 Sol and Terra are no longer accepted. If you had an older model from either picker saved, Loadout uses its replacement when you send a message, including in a resumed conversation. A model name you typed yourself is left as it was. Thanks to @leninworld, who wrote it. (#36)
 
 ## 0.8.0 — 2026-12-13
 
