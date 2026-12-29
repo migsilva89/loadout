@@ -120,6 +120,16 @@ struct ContentView: View {
         .background(WindowGround())
         // The system's own buttons don't know the bar is 52pt tall; this tells them.
         .background(TrafficLights(barHeight: TitleBar.height))
+        // Top right, under the bar: out of the way of the list and of what is being read.
+        .overlay(alignment: .topTrailing) {
+            if model.showsStarPrompt {
+                StarPromptCard(onStar: { model.starOnGitHub() }, onNotNow: { model.dismissStarPrompt() })
+                    .padding(.top, TitleBar.height + 10)
+                    .padding(.trailing, 14)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.25), value: model.showsStarPrompt)
 
         .sheet(isPresented: $model.isShowingWelcome) {
             WelcomeSheet(model: model) { model.dismissWelcome() }

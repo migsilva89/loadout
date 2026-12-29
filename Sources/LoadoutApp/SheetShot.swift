@@ -16,7 +16,7 @@ import LoadoutCore
 @MainActor
 enum SheetShot {
     /// Names this understands, so a typo says so instead of writing nothing and exiting cleanly.
-    static let names = ["welcome", "new-skill", "new-command"]
+    static let names = ["welcome", "new-skill", "new-command", "star-prompt"]
 
     static func run(_ name: String, to path: String) -> Never {
         guard names.contains(name) else {
@@ -36,6 +36,9 @@ enum SheetShot {
         case "new-command":
             model.selection = .commands
             view = AnyView(NewSkillSheet(model: model))
+        // The card itself, without the rules that decide when it shows — those are in the tests.
+        case "star-prompt":
+            view = AnyView(StarPromptCard(onStar: {}, onNotNow: {}).padding(20).background(V2.window))
         default: view = AnyView(EmptyView())
         }
 

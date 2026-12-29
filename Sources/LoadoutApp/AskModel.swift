@@ -184,9 +184,15 @@ final class AskModel {
         }
     }
 
-    /// The model remembered for an assistant, if one was ever chosen.
+    /// The model remembered for an assistant, if one was ever chosen. A retired name Loadout once
+    /// offered is replaced here and written back, so the stale one is gone for good rather than
+    /// translated on every read; any other name is left exactly as it was.
     private static func rememberedModel(for cli: AssistantCLI) -> String? {
-        UserDefaults.standard.string(forKey: AssistantModels.defaultsKey(assistantID: cli.id))
+        let key = AssistantModels.defaultsKey(assistantID: cli.id)
+        let stored = UserDefaults.standard.string(forKey: key)
+        let current = AssistantModels.current(stored, assistantID: cli.id)
+        if let current, current != stored { UserDefaults.standard.set(current, forKey: key) }
+        return current
     }
 
     private let runner = ChatRunner()
