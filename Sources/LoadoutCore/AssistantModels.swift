@@ -43,14 +43,15 @@ public enum AssistantModels {
             ]
         case "codex":
             return [
-                Model(id: "gpt-5.6-sol", label: "GPT-5.6 Sol", note: "The most capable"),
-                Model(id: "gpt-5.6-terra", label: "GPT-5.6 Terra", note: "Balanced, for everyday work"),
-                Model(id: "gpt-5.6-luna", label: "GPT-5.6 Luna", note: "Fast and cheap"),
+                Model(id: "gpt-6.3-astra", label: "GPT-6.3 Astra", note: "The most capable"),
+                Model(id: "gpt-6.2-sol", label: "GPT-6.2 Sol", note: "For demanding work"),
+                Model(id: "gpt-6.1-terra", label: "GPT-6.1 Terra", note: "Balanced, for everyday work"),
+                Model(id: "gpt-6-luna", label: "GPT-6 Luna", note: "For small jobs"),
             ]
         case "opencode":
             return [
-                Model(id: "anthropic/claude-opus-5-5", label: "Claude Opus 5.5", note: "Through opencode"),
-                Model(id: "openai/gpt-6.1-sol", label: "GPT-6.1 Sol", note: "Through opencode"),
+                Model(id: "anthropic/claude-opus-5-6", label: "Claude Opus 5.6", note: "Through opencode"),
+                Model(id: "openai/gpt-6.2-sol", label: "GPT-6.2 Sol", note: "Through opencode"),
             ]
         default:
             return []
@@ -64,20 +65,26 @@ public enum AssistantModels {
         AssistantChat.builtin(id: assistantID)?.modelTemplate != nil
     }
 
-    /// Names this list once offered that the provider has since retired, and what replaces each.
+    /// Names this list used to offer, and what it offers in their place.
     ///
     /// A choice is remembered, so replacing the list is not enough: somebody who picked GPT-5 once
-    /// would go on sending `-m openai/gpt-5` on every turn, resumed ones included. The replacements
-    /// are names opencode's own model catalogue lists. Only the exact names Loadout offered are
-    /// here — a name typed by hand was somebody's deliberate choice and is never rewritten.
+    /// would go on sending `-m openai/gpt-5` on every turn, resumed ones included. Each old name
+    /// points straight to a model on the current list. Other names typed by hand are left as they are.
     static let retired: [String: [String: String]] = [
         "opencode": [
-            "anthropic/claude-opus-4-5": "anthropic/claude-opus-5-5",
-            "openai/gpt-5": "openai/gpt-6.1-sol",
+            "anthropic/claude-opus-4-5": "anthropic/claude-opus-5-6",
+            "anthropic/claude-opus-5-5": "anthropic/claude-opus-5-6",
+            "openai/gpt-5": "openai/gpt-6.2-sol",
+            "openai/gpt-6.1-sol": "openai/gpt-6.2-sol",
+        ],
+        "codex": [
+            "gpt-5.6-sol": "gpt-6.2-sol",
+            "gpt-5.6-terra": "gpt-6.1-terra",
+            "gpt-5.6-luna": "gpt-6-luna",
         ],
     ]
 
-    /// The remembered choice as it should be used today: a retired name Loadout once offered
+    /// The remembered choice as it should be used today: an old name from the list
     /// becomes its replacement, and anything else comes back exactly as it was stored.
     public static func current(_ stored: String?, assistantID: String) -> String? {
         guard let stored else { return nil }
