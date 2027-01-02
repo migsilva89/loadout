@@ -4,6 +4,11 @@ Notable changes, newest first. Dates are the day the work landed on `main`.
 
 The versions are what a release is tagged as; between tags, `main` is what is being used daily.
 
+## 0.8.2 — 2027-01-02
+
+### Changed
+- Updated Sparkle, the automatic update framework, to 2.11.2, which includes its latest security fixes. (#43)
+
 ## 0.8.1 — 2026-12-29
 
 ### Changed
